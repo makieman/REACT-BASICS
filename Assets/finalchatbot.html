@@ -1,0 +1,235 @@
+<!DOCTYPE html>
+<html>
+  <head>
+    <title>Chatbot</title>
+  </head>
+  <body>
+    <div class="js-container"></div>
+
+    <script src="https://unpkg.com/supersimpledev/react.js"></script>
+    <script src="https://unpkg.com/supersimpledev/react-dom.js"></script>
+    <script src="https://unpkg.com/supersimpledev/chatbot.js"></script>
+    <script src="https://unpkg.com/supersimpledev/babel.js"></script>
+
+    <script type="text/babel">
+
+      // ╔══════════════════════════════════════════════════════╗
+      // ║                   ChatInput Component                ║
+      // ║  Receives props from App so it can READ and UPDATE   ║
+      // ║  the shared chatMessages state                       ║
+      // ╚══════════════════════════════════════════════════════╝
+
+      // 📦 PROPS (Destructured): Instead of writing props.chatMessages,
+      // we destructure directly in the parameter: { chatMessages, setChatMessages }
+      // This is the same as: const { chatMessages, setChatMessages } = props;
+      function ChatInput({ chatMessages, setChatMessages }) {
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        // 🔵 STATE — React.useState('')
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        // useState returns an array of 2 things:
+        //   [0] inputText      → the current value of the input field
+        //   [1] setInputText   → the function to UPDATE that value
+        //
+        // When setInputText() is called, React re-renders the component
+        // with the new value — the UI stays in sync with the data.
+        //
+        // '' means the input starts empty.
+        const [inputText, setInputText] = React.useState('');
+
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        // 🟡 EVENT HANDLER — saveInputText
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        // This runs every time the user types a character in the input.
+        // The browser automatically passes an 'event' object to this function.
+        //
+        // event.target   → the <input> element that triggered the event
+        // event.target.value → the current text inside that input
+        //
+        // We call setInputText() to save the new text into state,
+        // which triggers a re-render so the input always shows what was typed.
+        function saveInputText(event) {
+          setInputText(event.target.value);
+        }
+
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        // 🟡 EVENT HANDLER — sendMessage
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        // This runs when the user clicks the "Send" button.
+        // It does 3 things:
+        //   1. Adds the user's message to chatMessages
+        //   2. Gets the robot's response and adds it too
+        //   3. Clears the input field
+        function sendMessage() {
+
+          // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+          // 🔴 SPREAD OPERATOR — [...chatMessages, newMessage]
+          // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+          // In React we NEVER modify state directly (e.g. array.push is ❌)
+          // Instead we create a BRAND NEW array using the spread operator:
+          //
+          //   [...chatMessages]  → copies all existing messages into a new array
+          //   , { ... }          → then adds the new user message at the end
+          //
+          // Think of it like making a copy of a list and writing one more
+          // item at the bottom — the original list is untouched.
+          const newChatMessages = [
+            ...chatMessages,          // 📋 spread: copy all previous messages
+            {
+              message: inputText,     // the text the user typed
+              sender: 'user',
+              id: crypto.randomUUID() // unique key React needs to track list items
+            }
+          ];
+
+          // Update state with user's message — triggers a re-render
+          setChatMessages(newChatMessages);
+
+          // Ask the Chatbot library for a response to the user's text
+          const response = Chatbot.getResponse(inputText);
+
+          // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+          // 🔴 SPREAD OPERATOR again — adding the robot's reply
+          // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+          // Now we spread newChatMessages (which already includes the user's
+          // message) and append the robot's reply on top of it.
+          // This gives us the full updated conversation.
+          setChatMessages([
+            ...newChatMessages,       // 📋 spread: user msg already included
+            {
+              message: response,
+              sender: 'robot',
+              id: crypto.randomUUID()
+            }
+          ]);
+
+          // Clear the input field after sending
+          setInputText('');
+        }
+
+        return (
+          <>
+            <input
+              placeholder="Send a message to Chatbot"
+              size="30"
+              // 🟡 EVENT HANDLER on input:
+              // onChange fires on every keystroke → calls saveInputText
+              // This is how we keep 'inputText' state in sync with what's typed
+              onChange={saveInputText}
+
+              // Controlled input: value is always driven by React state.
+              // Without this, the input wouldn't clear after sending.
+              value={inputText}
+            />
+            <button
+              // 🟡 EVENT HANDLER on button:
+              // onClick fires when user clicks → calls sendMessage
+              // Note: we pass the function REFERENCE (no parentheses!)
+              // onClick={sendMessage}   ✅  runs when clicked
+              // onClick={sendMessage()} ❌  runs immediately on render
+              onClick={sendMessage}
+            >Send</button>
+          </>
+        );
+      }
+
+
+      // ╔══════════════════════════════════════════════════════╗
+      // ║                 ChatMessage Component                ║
+      // ║  Renders a single message bubble with avatar         ║
+      // ╚══════════════════════════════════════════════════════╝
+      function ChatMessage({ message, sender }) {
+        // Conditionally shows the robot image on the LEFT (before the text)
+        // or the user image on the RIGHT (after the text)
+        // using the short-circuit pattern: condition && <JSX />
+        return (
+          <div>
+            {sender === 'robot' && (
+              <img src="robot.png" width="50" />
+            )}
+            {message}
+            {sender === 'user' && (
+              <img src="user.png" width="50" />
+            )}
+          </div>
+        );
+      }
+
+
+      // ╔══════════════════════════════════════════════════════╗
+      // ║                ChatMessages Component                ║
+      // ║  Loops over the array and renders a ChatMessage      ║
+      // ║  for each item                                       ║
+      // ╚══════════════════════════════════════════════════════╝
+      function ChatMessages({ chatMessages }) {
+        return (
+          <>
+            {/* .map() transforms each object in the array into JSX.
+                'key' is required by React to efficiently update the list —
+                it must be unique per item (that's why we use crypto.randomUUID()) */}
+            {chatMessages.map((chatMessage) => {
+              return (
+                <ChatMessage
+                  message={chatMessage.message}
+                  sender={chatMessage.sender}
+                  key={chatMessage.id}  {/* unique ID helps React track items */}
+                />
+              );
+            })}
+          </>
+        );
+      }
+
+
+      // ╔══════════════════════════════════════════════════════╗
+      // ║                    App Component                     ║
+      // ║  The "single source of truth" — owns chatMessages    ║
+      // ║  state and passes it down to children                ║
+      // ╚══════════════════════════════════════════════════════╝
+      function App() {
+
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        // 🔵 STATE — React.useState([...])
+        // ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
+        // chatMessages is an ARRAY of message objects.
+        // Each object has: { message, sender, id }
+        //
+        // App owns this state because BOTH ChatInput (writes to it)
+        // and ChatMessages (reads from it) need access.
+        // This is called "lifting state up" — the common parent holds the data.
+        //
+        // Equivalent longhand:
+        //   const array = React.useState([...]);
+        //   const chatMessages = array[0];      // current value
+        //   const setChatMessages = array[1];   // updater function
+        const [chatMessages, setChatMessages] = React.useState([
+          { message: 'hello chatbot',           sender: 'user',  id: 'id1' },
+          { message: 'Hello! How can I help?',  sender: 'robot', id: 'id2' },
+          { message: 'can you get me todays date?', sender: 'user', id: 'id3' },
+          { message: 'Today is September 27',   sender: 'robot', id: 'id4' },
+        ]);
+
+        return (
+          <>
+            {/* Pass state AND the setter down so ChatInput can update the list */}
+            <ChatInput
+              chatMessages={chatMessages}
+              setChatMessages={setChatMessages}
+            />
+
+            {/* Pass state down (read-only) so ChatMessages can display it */}
+            <ChatMessages
+              chatMessages={chatMessages}
+            />
+          </>
+        );
+      }
+
+      // Mount the React app into the <div class="js-container"> element
+      const container = document.querySelector('.js-container');
+      ReactDOM.createRoot(container).render(<App />);
+    </script>
+  </body>
+</html>
